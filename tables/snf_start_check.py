@@ -1,4 +1,4 @@
-"""Does SNFGCN's fused graph depend on the sGCN embeddings? (the README note and models/snfgcn-e2e.py)
+"""Does SNFGCN's fused graph depend on the sGCN embeddings? (EXPERIMENTS.md and models/snfgcn-e2e.py)
 
   python -B tables/snf_start_check.py            # seed 0, fold 0 of every label rate and class (about 2 minutes)
 
