@@ -1,4 +1,4 @@
-# Convolutional Similarity Network Fusion on Multiplex Graphs
+# MGCSN: Multi-Graph Convolutional Similarity Network
 ## Paper
 This is the code for the [2024 INFORMS Annual Meeting](https://meetings.informs.org/wordpress/seattle2024/) Paper:  
 Convolutional Similarity Network Fusion on Multiplex Graphs  
@@ -52,42 +52,9 @@ BRCA 환자 511명을 노드로 하는 다중 그래프 3개([data/README.md](da
 | **SNFGCN-P\*** | 0.672 ± 0.027 | 0.812 ± 0.006 | 0.857 ± 0.007 | 0.892 ± 0.004 | 0.808 ± 0.007 |
 | **SNFGCN-E2E** | **0.748 ± 0.027** | **0.847 ± 0.008** | **0.874 ± 0.009** | 0.892 ± 0.005 | **0.840 ± 0.008** |
 
-- 제안 모델: **SNFGCN**(sGCN의 노드 임베딩으로 만든 유사도 행렬을 SNF로 융합한 그래프에서 GCN), **SNFGCN\***(융합 마지막 단계에 SGF 가중치), **SNFGCN-P**(교차 확산에 SGF 가중치), **SNFGCN-P\***(둘 다), **SNFGCN-E2E**(SNFGCN을 한 번에 학습하는 버전, SNF를 손실로 씀, 아래 설명).
-- 비교 모델: LP·SGF·SNF는 각각 평균 그래프, SGF 가중합 그래프, 원래 그래프를 SNF로 융합한 그래프에서 라벨 전파입니다. sGCN은 그래프 하나의 GCN, iGCN은 SGF 가중합 그래프의 GCN, eGCN은 sGCN 3개의 평균, HAN은 다중 그래프용 attention 모델입니다.
-- 모든 모델이 같은 분할을 씁니다. epoch는 검증 손실로, 하이퍼파라미터는 seed 0–4의 검증 AUROC로 골랐고(HAN과 SNFGCN-E2E는 느려서 seed 0–2와 더 적은 후보, 제안 모델 변형 3개는 SNFGCN의 설정을 그대로 씀, `hp_sweep.py`, `tables/hp_sweep_<모델>.csv`) 시험 셋은 고르는 데 쓰지 않았습니다. 탐색에 쓰지 않은 seed 5–9만 봐도 평균 AUROC가 seed 0–4와 거의 같습니다(그래프 2의 sGCN 0.010, 나머지 0.004 이하 차이).
-- SNFGCN-E2E가 평균 AUROC 0.938, AUPRC 0.840으로 가장 높고, 라벨이 적을수록 SNFGCN과의 차이가 큽니다(1% 라벨 AUROC 0.890 대 0.857, 20% 라벨은 비슷). 비교 모델 중에서는 원래 그래프를 SNF로 융합해 라벨 전파한 SNF가 가장 가깝습니다(평균 AUROC 0.915).
-
-### SNFGCN-E2E와 SNF 손실
-
-| 모델 | 1% 라벨 | 5% 라벨 | 10% 라벨 | 20% 라벨 | 평균 |
-|---|---|---|---|---|---|
-| SNF 손실 있음 | **0.890 ± 0.013** | **0.945 ± 0.003** | **0.955 ± 0.002** | **0.962 ± 0.001** | **0.938 ± 0.003** |
-| SNF 손실 없음 (`--snf_loss 0`) | 0.889 ± 0.019 | 0.935 ± 0.002 | 0.947 ± 0.002 | 0.958 ± 0.002 | 0.932 ± 0.005 |
-
-값은 시험 AUROC(seed 0–9 평균 ± 표준편차)입니다. SNF 손실 없음은 같은 설정에서 SNF 손실만 뺀 것입니다.
-
-- SNFGCN은 sGCN → SNF → GCN을 따로 학습합니다. SNFGCN-E2E는 그래프마다 GCN 인코더를 두고, 인코더 출력을 이어 붙여 SNF 융합 그래프 위의 GCN으로 분류하며, 전체를 한 번에 학습합니다([models/snfgcn-e2e.py](models/snfgcn-e2e.py)).
-- 손실 = 분류 손실 + 3 × SNF 손실. SNF 손실은 각 그래프 임베딩의 유사도 행렬과, 다른 그래프들의 유사도 행렬을 그 그래프로 한 번 교차 확산한 결과(SNF의 갱신식)의 차이(제곱합)로, 유사도 행렬들이 SNF의 수렴점이면 0입니다. SNF 손실은 모든 라벨 비율에서 AUROC를 올립니다(평균 0.932 → 0.938). AUPRC는 평균 0.836 → 0.840이고, 1% 라벨에서만 조금 낮습니다(0.759 → 0.748).
-- SNF를 인코더와 분류기 사이의 층으로 넣지 않은 이유: SNF의 교차 확산은 시작 행렬을 잊습니다. SNFGCN의 융합 그래프는 sGCN 임베딩 대신 무작위 임베딩이나 상수 행렬로 시작해도 20회 반복 뒤 1e-14까지 같고, 그 위 GCN의 시험 AUROC도 같습니다(`python -B tables/snf_start_check.py`). 즉 SNFGCN은 원래 그래프 3개를 SNF로 융합한 그래프에서의 GCN과 같고, SNF를 층으로 넣으면 기울기가 인코더에 닿지 않습니다.
-
-### 원래 코드 설정과 비교
-
-| 모델 | 원래 코드 설정 | 튜닝한 설정 |
-|---|---|---|
-| sGCN (그래프 1) | 0.870 ± 0.005 | 0.871 ± 0.004 |
-| sGCN (그래프 2) | 0.610 ± 0.008 | 0.624 ± 0.011 |
-| sGCN (그래프 3) | 0.834 ± 0.005 | 0.835 ± 0.006 |
-| iGCN | 0.888 ± 0.003 | 0.891 ± 0.003 |
-| eGCN | 0.892 ± 0.005 | 0.895 ± 0.003 |
-| **SNFGCN** | 0.924 ± 0.005 | 0.926 ± 0.005 |
-| **SNFGCN\*** | 0.913 ± 0.005 | 0.918 ± 0.005 |
-| **SNFGCN-P** | 0.923 ± 0.005 | 0.925 ± 0.005 |
-| **SNFGCN-P\*** | 0.912 ± 0.005 | 0.917 ± 0.005 |
-
-값은 시험 AUROC의 라벨 비율 평균(seed 0–9 평균 ± 표준편차)입니다. 원래 코드 설정은 `--config none --original`(원래 코드의 하이퍼파라미터와 학습 방식)입니다.
-
-- 원래 코드([6456390의 code/main.py](https://github.com/Taehwan-Yun/CSNF/blob/6456390/code/main.py), 지금은 git 기록에만 있음)에서 고친 점: 손실에 softmax가 두 번 들어가던 것, early stopping 뒤 마지막 epoch 가중치를 쓰던 것(지금은 검증 손실이 가장 낮은 epoch), seed가 없어 다시 낼 수 없던 것, NumPy 2에서 나던 에러(`np.Inf`). `--original`로 같은 초기 가중치에서 학습하면 원래 코드와 AUC가 소수 넷째 자리까지 같습니다.
-- 튜닝으로 오른 폭은 0.001–0.014로 작습니다. seed 사이 표준편차도 0.003–0.011로 원래부터 작았습니다.
+- 제안 모델: **SNFGCN**과 그 변형(\*, -P, -P\*), SNFGCN을 한 번에 학습하고 SNF를 손실로 쓰는 **SNFGCN-E2E**(`models/snfgcn-e2e.py`).
+- 비교 모델: 라벨 전파(LP, SGF, SNF), GCN(sGCN, iGCN, eGCN), HAN.
+- epoch와 하이퍼파라미터는 검증 셋으로 골랐고, 시험 셋은 고르는 데 쓰지 않았습니다. 모델 설명, 설정 고르는 방법, SNF 손실의 효과, 원래 코드 설정과의 비교는 [EXPERIMENTS.md](EXPERIMENTS.md)에 있습니다.
 
 ## 실행 방법
 
@@ -96,7 +63,7 @@ pip install -r requirements.txt               # Python 3.10 이상, CPU로 충�
 python -B run.py                              # 제안 모델 SNFGCN, seed 0 → results/basic/SNFGCN/run_0/
 python -B run.py --model iGCN --seed 3        # 다른 모델·seed (모델 목록: python -B run.py --help)
 python -B run.py --model sGCN --graph 2       # 두 번째 그래프 하나만 쓰는 GCN
-bash experiments.sh                           # README 표 전체 다시 만들기(CPU 4코어에서 3시간 안팎) → results/main/
+bash experiments.sh                           # README·EXPERIMENTS.md 표 전체 다시 만들기(CPU 4코어에서 3시간 안팎) → results/main/
 python -B hp_sweep.py                         # 하이퍼파라미터 탐색 다시 하기(8시간 안팎) → tables/hp_sweep_<모델>.csv
 ```
 
@@ -106,16 +73,18 @@ python -B hp_sweep.py                         # 하이퍼파라미터 탐색 다
 ## 디렉토리 구조
 
 ```
-CSNF/
+MGCSN/
+├── README.md
+├── EXPERIMENTS.md      모델 설명, 설정 고르는 방법, SNF 손실·원래 코드 설정 비교
 ├── run.py              실행 진입점(한 모델, 한 seed)
-├── experiments.sh      README 표를 다시 만드는 스크립트
+├── experiments.sh      README·EXPERIMENTS.md 표를 다시 만드는 스크립트
 ├── hp_sweep.py         하이퍼파라미터 탐색
 ├── config/             config.yaml(공통 설정), models/<모델>.yaml(튜닝한 모델별 설정)
 ├── data/               BRCA_mod.pickle(데이터), dataset.py(읽기·분할), README.md(데이터 설명)
 ├── models/             gcn.py(GCN), snfgcn-e2e.py(SNFGCN-E2E), han.py(HAN), fusion.py(SGF·SNF), propagation.py(라벨 전파)
 ├── exp/                exp_classification.py(모델별 학습·평가 흐름)
 ├── utils/              인자(args.py), 설정 읽기(setup.py), 지표(metrics.py), 결과 요약(results.py)
-├── tables/             make_tables.py(README 표 만들기), hp_sweep_<모델>.csv(탐색 결과), snf_start_check.py(SNF 시작 행렬 확인)
+├── tables/             make_tables.py(README·EXPERIMENTS.md 표 만들기), hp_sweep_<모델>.csv(탐색 결과), snf_start_check.py(SNF 시작 행렬 확인)
 └── results/            실행 결과(git에 올리지 않음)
 ```
 

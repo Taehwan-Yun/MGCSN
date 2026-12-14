@@ -1,6 +1,6 @@
 """Settings of one run before it starts: command line > config/models/<model>.yaml > config/config.yaml > code
 defaults (utils/args.py). The code defaults are the original code's settings; config.yaml holds the settings shared by all
-models and each model's yaml the ones tuned for it on the validation set (hp_sweep.sh), so --config none gives the code
+models and each model's yaml the ones tuned for it on the validation set (hp_sweep.py), so --config none gives the code
 defaults only.
 
 config/config.yaml (--config; none = the code defaults only)

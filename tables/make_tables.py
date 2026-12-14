@@ -1,4 +1,4 @@
-"""Markdown tables of the README from the summary.csv files of experiments.sh.
+"""Markdown tables of README.md and EXPERIMENTS.md from the summary.csv files of experiments.sh.
 
   python -B tables/make_tables.py [results/main]
 

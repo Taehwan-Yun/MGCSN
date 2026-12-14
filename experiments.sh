@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# README 성능 비교표를 다시 만듭니다: 모델 14개 × seed 0–9(튜닝한 설정) + 원래 코드 설정 9개 × seed 0–9
+# README·EXPERIMENTS.md 성능 비교표를 다시 만듭니다: 모델 14개 × seed 0–9(튜닝한 설정) + 원래 코드 설정 9개 × seed 0–9
 # + SNF 손실을 뺀 SNFGCN-E2E × seed 0–9 = 240런.
 # 저장소 루트에서:  bash experiments.sh       (CPU 4코어에서 3시간 안팎, 그중 HAN과 SNFGCN-E2E가 3분의 2쯤)
 # - 결과: $OUT/tuned/<모델>/run_<seed>/ (config/models/<모델>.yaml의 튜닝한 설정),
