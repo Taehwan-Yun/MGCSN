@@ -1,7 +1,7 @@
-"""SNFGCN-E2E: SNFGCN as one model trained end to end, with similarity network fusion (SNF; Wang et al., Nature Methods
+"""MGCSN-E2E: MGCSN as one model trained end to end, with similarity network fusion (SNF; Wang et al., Nature Methods
 2014) used as a loss.
 
-SNFGCN trains in three separate steps (sGCN per graph -> SNF of their embeddings in numpy -> a new GCN on the fused
+MGCSN trains in three separate steps (sGCN per graph -> SNF of their embeddings in numpy -> a new GCN on the fused
 graph). SNF cannot simply become a differentiable layer between the two GCNs: its cross-diffusion forgets the starting
 status matrices (each iteration shrinks their influence about tenfold), so the fused graph is that of the raw graphs
 whatever embeddings it starts from (tables/snf_start_check.py: trained, random or constant, the same graph to 1e-14 and
@@ -9,18 +9,18 @@ the same AUROC) and no gradient reaches the embeddings through it. So SNF enters
 carry information:
 
   encoders     one graph convolution per graph k (as sGCN's): H_k = A_hat_k X W_k + b_k, X the identity
-  classifier   one graph convolution on the SNF graph of the raw graphs (the graph that SNFGCN's GCN uses, computed
-               once with models/fusion.snf) of the encoders' output, then linear (as SNFGCN's GCN):
+  classifier   one graph convolution on the SNF graph of the raw graphs (the graph that MGCSN's GCN uses, computed
+               once with models/fusion.snf) of the encoders' output, then linear (as MGCSN's GCN):
                  Z = A_hat_F [ReLU(H_1) ... ReLU(H_K)] W + b,  logits = linear(dropout(ReLU(Z)))
   loss         CE(logits on the training nodes)
                + snf_loss * mean_k ||P_k - R_k||^2,   R_k = normalise(S_k mean_{j != k}(P_j) S_k')  (squared Frobenius)
-               P_k = SNF status matrix of the min-max scaled H_k (as SNFGCN, differentiable), S_k = W_k + I:
+               P_k = SNF status matrix of the min-max scaled H_k (as MGCSN, differentiable), S_k = W_k + I:
                SNF's cross-diffusion step as a loss. It is 0 when the embeddings' similarity networks are a fixed point
                of SNF, so each encoder learns a similarity network that agrees with the other graphs diffused through
                its own (at initialisation it is about as large as the CE, so snf_loss near 1 weighs the two alike)
 snf_loss = 0 is the same model without the SNF loss. All parts train together with one optimizer.
 
-The file name has a hyphen, as asked, so it is loaded with importlib (models/__init__.load_snfgcn_e2e).
+The file name has a hyphen, as asked, so it is loaded with importlib (models/__init__.load_mgcsn_e2e).
 """
 import math
 import warnings
@@ -65,7 +65,7 @@ class _SPSt(torch.autograd.Function):
 
 
 def _status(H, mu, off, half_eye):
-    """SNF status matrix of the embeddings H [n, d] after min-max scaling per column (as SNFGCN, differentiable)"""
+    """SNF status matrix of the embeddings H [n, d] after min-max scaling per column (as MGCSN, differentiable)"""
     lo, hi = H.min(dim=0).values, H.max(dim=0).values
     rng = torch.where(hi - lo > 0, hi - lo, torch.ones_like(hi))
     X = (H - lo) / rng
@@ -82,7 +82,7 @@ def _glorot(rows, cols):
     return nn.Parameter(torch.empty(rows, cols).uniform_(-a, a))
 
 
-class SNFGCNE2E(nn.Module):
+class MGCSNE2E(nn.Module):
     def __init__(self, W_list, hidden, num_class=2, dropout=0.0, snf_iter=20, snf_mu=0.5, snf_loss=1.0):
         super().__init__()
         n, m = W_list[0].shape[0], len(W_list)

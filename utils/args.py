@@ -9,12 +9,12 @@ from models import MODELS
 
 def build_parser():
     ap = argparse.ArgumentParser(description="Semi-supervised node classification on the multiplex BRCA graphs with the "
-                                             "proposed SNF-GCN models or a comparison model (one run: one model, one "
+                                             "proposed MGCSN models or a comparison model (one run: one model, one "
                                              "seed, every label rate, class and fold).")
     ap.add_argument("--config", default="config/config.yaml",
                     help="settings file (relative to the repo root; none = the code defaults only). Options not given on "
                          "the command line come from its Experiment section, then from <its folder>/models/<model>.yaml")
-    ap.add_argument("--model", default="SNFGCN", choices=MODELS, help="model (models/__init__.py)")
+    ap.add_argument("--model", default="MGCSN", choices=MODELS, help="model (models/__init__.py)")
     ap.add_argument("--graph", type=int, default=1, help="sGCN: the graph (1, 2, 3) of the multiplex")
     # data and splits
     ap.add_argument("--data", default="data/BRCA_mod.pickle", help="the multiplex graph data (relative to the repo root)")
@@ -43,7 +43,7 @@ def build_parser():
     ap.add_argument("--snf_mu", type=float, default=0.5, help="SNF similarity kernel width (proposed models)")
     ap.add_argument("--lp_mu", type=float, default=1.0, help="label propagation smoothness mu (LP, SGF, SNF)")
     ap.add_argument("--snf_loss", type=float, default=1.0,
-                    help="SNFGCN-E2E: weight of the SNF loss (0 = without it; models/snfgcn-e2e.py)")
+                    help="MGCSN-E2E: weight of the SNF loss (0 = without it; models/mgcsn-e2e.py)")
     ap.add_argument("--original", action="store_true",
                     help="train the GCNs as the original code: softmax output fed to the cross-entropy (a softmax "
                          "applied twice), early stopping on the validation loss and the weights of the last epoch")

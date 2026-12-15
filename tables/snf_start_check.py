@@ -1,14 +1,14 @@
-"""Does SNFGCN's fused graph depend on the sGCN embeddings? (EXPERIMENTS.md and models/snfgcn-e2e.py)
+"""Does MGCSN's fused graph depend on the sGCN embeddings? (EXPERIMENTS.md and models/mgcsn-e2e.py)
 
   python -B tables/snf_start_check.py            # seed 0, fold 0 of every label rate and class (about 2 minutes)
 
-SNFGCN fuses the status matrices P_k of the sGCN embeddings with SNF through the local affinities S_k = W_k + I. Here
-SNF starts from three kinds of P_k (with SNFGCN's settings, config/models/SNFGCN.yaml):
-  trained    the sGCN embeddings, as SNFGCN
+MGCSN fuses the status matrices P_k of the sGCN embeddings with SNF through the local affinities S_k = W_k + I. Here
+SNF starts from three kinds of P_k (with MGCSN's settings, config/models/MGCSN.yaml):
+  trained    the sGCN embeddings, as MGCSN
   random     standard normal embeddings of the same shape
   constant   the same matrix for every graph (diagonal 1/2, every other entry 1/(2(n - 1)))
-and prints how far each fused graph is from SNFGCN's (relative Frobenius distance) after 1, 5 and --snf_iter iterations,
-and the test AUROC of SNFGCN's GCN trained on each (same splits and initial weights).
+and prints how far each fused graph is from MGCSN's (relative Frobenius distance) after 1, 5 and --snf_iter iterations,
+and the test AUROC of MGCSN's GCN trained on each (same splits and initial weights).
 """
 import os
 import sys
@@ -30,7 +30,7 @@ from utils.setup import prepare_args, stage1_args                               
 
 def main():
     parser = build_parser()
-    args = prepare_args(parser, ["--model", "SNFGCN", "--cache_dir", "results/cache"] + sys.argv[1:])
+    args = prepare_args(parser, ["--model", "MGCSN", "--cache_dir", "results/cache"] + sys.argv[1:])
     s1 = stage1_args(parser, args)
     W_list, labels = load_multiplex(args.data)
     n = len(labels)
@@ -58,7 +58,7 @@ def main():
             for k in score:
                 prob = gcn_on_graph(snf(P[k], S, args.snf_iter), split, args, "final")[0]
                 score[k].append(auroc(y[te], prob[te]))
-    print(f"relative distance of the fused graph from SNFGCN's (max over {len(score['trained'])} splits):")
+    print(f"relative distance of the fused graph from MGCSN's (max over {len(score['trained'])} splits):")
     for k in ("random", "constant"):
         print(f"  {k:9s}" + "".join(f"  {t:2d} iterations: {max(dist[(k, t)]):.1e}" for t in iters))
     print("test AUROC of the GCN on the fused graph (mean): "
