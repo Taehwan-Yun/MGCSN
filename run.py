@@ -1,6 +1,6 @@
 """MGCSN entry point: one run = one model and one seed over every label rate (1, 5, 10, 20%), class and fold.
 
-  python -B run.py                              # the proposed SNFGCN with the tuned settings (config/)
+  python -B run.py                              # the proposed MGCSN with the tuned settings (config/)
   python -B run.py --model iGCN --seed 3        # a comparison model, another seed (splits and weight init)
   python -B run.py --model sGCN --graph 2       # GCN on the second graph only
   python -B run.py --config none --original --exp_name original   # the original code's settings and training

@@ -5,7 +5,7 @@
 Reads <dir>/tuned/summary.csv (and <dir>/original/summary.csv, <dir>/no_snf_loss/summary.csv when present) and prints,
 for the test set, the seed mean ± standard deviation of AUROC and AUPRC per label rate and their mean over the label rates
 (each seed's value is the mean over the 4 classes x 5 folds), the best of each column in bold, then the original-settings
-comparison and SNFGCN-E2E with and without its SNF loss.
+comparison and MGCSN-E2E with and without its SNF loss.
 """
 import csv
 import os
@@ -14,8 +14,8 @@ import sys
 ROWS = [("LP", "LP"), ("SGF", "SGF"), ("SNF", "SNF"),
         ("sGCN_g1", "sGCN (그래프 1)"), ("sGCN_g2", "sGCN (그래프 2)"), ("sGCN_g3", "sGCN (그래프 3)"),
         ("iGCN", "iGCN"), ("eGCN", "eGCN"), ("HAN", "HAN"),
-        ("SNFGCN", "**SNFGCN**"), ("SNFGCN_star", "**SNFGCN\\***"), ("SNFGCN_P", "**SNFGCN-P**"),
-        ("SNFGCN_P_star", "**SNFGCN-P\\***"), ("SNFGCN-E2E", "**SNFGCN-E2E**")]
+        ("MGCSN", "**MGCSN**"), ("MGCSN_star", "**MGCSN\\***"), ("MGCSN_P", "**MGCSN-P**"),
+        ("MGCSN_P_star", "**MGCSN-P\\***"), ("MGCSN-E2E", "**MGCSN-E2E**")]
 RATES = ["1%", "5%", "10%", "20%"]
 
 
@@ -80,11 +80,11 @@ def main():
                              f"{float(t['mean']['test_auroc']):.3f} ± {float(t['std']['test_auroc']):.3f} |")
         print("## AUROC mean over the label rates: original settings vs tuned\n\n" + "\n".join(lines) + "\n")
     abl_path = os.path.join(root, "no_snf_loss", "summary.csv")
-    if os.path.exists(abl_path) and "SNFGCN-E2E" in tuned:
-        both = {"SNFGCN-E2E": tuned["SNFGCN-E2E"], "no": load(abl_path)["SNFGCN-E2E"]}
-        rows = [("SNFGCN-E2E", "SNF 손실 있음"), ("no", "SNF 손실 없음 (`--snf_loss 0`)")]
+    if os.path.exists(abl_path) and "MGCSN-E2E" in tuned:
+        both = {"MGCSN-E2E": tuned["MGCSN-E2E"], "no": load(abl_path)["MGCSN-E2E"]}
+        rows = [("MGCSN-E2E", "SNF 손실 있음"), ("no", "SNF 손실 없음 (`--snf_loss 0`)")]
         for metric in ("auroc", "auprc"):
-            print(f"## SNFGCN-E2E with and without the SNF loss ({metric.upper()}, test)\n\n{table(both, metric, rows)}\n")
+            print(f"## MGCSN-E2E with and without the SNF loss ({metric.upper()}, test)\n\n{table(both, metric, rows)}\n")
 
 
 if __name__ == "__main__":
